@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>遅延読み込みのサンプルページ</title>
+    <script>
+      (function (PID) {
+        var script = document.createElement("script");
+        script.src = "https://tracking.sitest.jp/tag?p=" + PID + "&u=" + encodeURIComponent(location.origin + location.pathname + location.search);
+        script.async = true;
+        document.head.appendChild(script);
+      })("p68075fdcd780f");
+    </script>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: sans-serif; color: #222; background: #fff; }
+
+      /* 下にスクロールすると隠れ、上にスクロールすると出るヘッダー */
+      .site-header {
+        position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 10;
+        display: flex; align-items: center; padding: 0 16px;
+        background: #1f3a5f; color: #fff; font-weight: bold;
+        transition: transform 0.3s;
+      }
+      .site-header.is-hidden { transform: translateY(-100%); }
+
+      main { max-width: 960px; margin: 0 auto; padding: 80px 16px 40px; }
+      section { margin-bottom: 80px; }
+      h2 { border-left: 6px solid #1f3a5f; padding-left: 10px; }
+      .note { color: #666; font-size: 14px; }
+
+      .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+      .grid img {
+        display: block; width: 100%; aspect-ratio: 8 / 5; object-fit: cover;
+        background: #e5e5e5;
+      }
+
+      .card {
+        padding: 40px 24px; margin-bottom: 24px; border-radius: 8px;
+        color: #fff; font-size: 20px; font-weight: bold;
+      }
+      .fade { opacity: 0; transform: translateY(40px); transition: opacity 0.6s, transform 0.6s; }
+      .fade.is-visible { opacity: 1; transform: none; }
+
+      /* 途中から出る追従ボタン */
+      .floating-cta {
+        position: fixed; right: 16px; bottom: 16px; z-index: 10;
+        padding: 14px 20px; border-radius: 999px;
+        background: #e8590c; color: #fff; font-weight: bold;
+        opacity: 0; pointer-events: none; transition: opacity 0.3s;
+      }
+      .floating-cta.is-shown { opacity: 1; pointer-events: auto; }
+
+      footer { padding: 40px 16px; text-align: center; background: #f1f3f5; }
+    </style>
+  </head>
+  <body>
+    <header class="site-header" id="site-header">遅延読み込みのサンプル(下にスクロールすると隠れるヘッダー)</header>
+
+    <main>
+      <section>
+        <h1>遅延読み込みのサンプルページ</h1>
+        <p class="note">
+          スクショの自動生成で、遅れて表示される部分が写るかを確かめるためのページ。
+          各セクションが白く抜けずに写っていれば成功。
+        </p>
+      </section>
+
+      <section>
+        <h2>1. ブラウザ標準の遅延読み込み(loading="lazy")</h2>
+        <p class="note">画面に近づくまで画像を読み込まない。</p>
+        <div class="grid" id="native-lazy"></div>
+      </section>
+
+      <section>
+        <h2>2. スクリプトによる遅延読み込み(data-src)</h2>
+        <p class="note">画面に入ったときに data-src を src に差し替える。</p>
+        <div class="grid" id="js-lazy"></div>
+      </section>
+
+      <section>
+        <h2>3. 一度表示したら残るフェードイン</h2>
+        <p class="note">画面に入るとフェードインし、以後は表示されたまま。</p>
+        <div id="fade-once"></div>
+      </section>
+
+      <section>
+        <h2>4. 画面から下に外れると隠れ直すフェードイン</h2>
+        <p class="note">AOS の once: false 相当。上にスクロールして画面の下に外れると、また隠れる。</p>
+        <div id="fade-mirror"></div>
+      </section>
+    </main>
+
+    <a href="#" class="floating-cta" id="floating-cta">追従ボタン(途中から出る)</a>
+
+    <footer>
+      <p>&copy; 2026 遅延読み込みのサンプル</p>
+    </footer>
+
+    <script>
+      var IMAGE_COUNT = 8;
+      var COLORS = ["#2b8a3e", "#1971c2", "#c2255c", "#e67700", "#5f3dc4", "#0b7285", "#a61e4d", "#364fc7"];
+
+      function imageUrl(section, index) {
+        return "https://picsum.photos/seed/sitest-" + section + "-" + index + "/800/500";
+      }
+
+      var nativeLazy = document.getElementById("native-lazy");
+      var jsLazy = document.getElementById("js-lazy");
+      for (var i = 0; i < IMAGE_COUNT; i++) {
+        var nativeImg = document.createElement("img");
+        nativeImg.loading = "lazy";
+        nativeImg.src = imageUrl("native", i);
+        nativeImg.alt = "loading=lazy の画像 " + (i + 1);
+        nativeLazy.appendChild(nativeImg);
+
+        var jsImg = document.createElement("img");
+        jsImg.dataset.src = imageUrl("js", i);
+        jsImg.alt = "data-src の画像 " + (i + 1);
+        jsLazy.appendChild(jsImg);
+      }
+
+      function addCards(containerId, label) {
+        var container = document.getElementById(containerId);
+        for (var i = 0; i < 6; i++) {
+          var card = document.createElement("div");
+          card.className = "card fade";
+          card.style.background = COLORS[i % COLORS.length];
+          card.textContent = label + " " + (i + 1);
+          container.appendChild(card);
+        }
+      }
+      addCards("fade-once", "一度表示したら残る");
+      addCards("fade-mirror", "下に外れると隠れ直す");
+
+      var jsLazyObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          entry.target.src = entry.target.dataset.src;
+          jsLazyObserver.unobserve(entry.target);
+        });
+      }, { rootMargin: "0px 0px 100px 0px" });
+      jsLazy.querySelectorAll("img").forEach(function (img) { jsLazyObserver.observe(img); });
+
+      var fadeOnceObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-visible");
+          fadeOnceObserver.unobserve(entry.target);
+        });
+      });
+      document.querySelectorAll("#fade-once .fade").forEach(function (el) { fadeOnceObserver.observe(el); });
+
+      // 画面の上に外れたときは表示のまま、下に外れたときだけ隠し直す(AOS の once: false と同じ動き)
+      var fadeMirrorObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+          } else if (entry.boundingClientRect.top > 0) {
+            entry.target.classList.remove("is-visible");
+          }
+        });
+      });
+      document.querySelectorAll("#fade-mirror .fade").forEach(function (el) { fadeMirrorObserver.observe(el); });
+
+      var header = document.getElementById("site-header");
+      var cta = document.getElementById("floating-cta");
+      var lastY = window.scrollY;
+      window.addEventListener("scroll", function () {
+        var y = window.scrollY;
+        header.classList.toggle("is-hidden", y > lastY && y > 56);
+        cta.classList.toggle("is-shown", y > 600);
+        lastY = y;
+      });
+    </script>
+  </body>
+</html>
